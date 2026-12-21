@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}统计 · 复盘本{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>学习统计</h1>
+  <div id="chart-reason" class="chart"></div>
+  <div id="chart-emotion" class="chart"></div>
+  <div id="chart-trend" class="chart"></div>
+</section>
+<section class="card">
+  <div class="row">
+    <h2>AI 周报</h2>
+    <button class="btn small" id="ai-btn">生成</button>
+  </div>
+  <div id="ai-result" class="muted">点击生成，总结最近 30 天的复盘记录（不构成投资建议）。</div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/echarts.min.js"></script>
+<script>
+if (typeof echarts === "undefined") {
+  document.write('<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"><\/script>');
+}
+</script>
+<script>
+if (!isLoggedIn()) location.href = "/login";
+
+function bar(el, title, data, color) {
+  if (typeof echarts === "undefined") {
+    el.innerHTML = '<p class="muted">图表库未加载（可运行 scripts/fetch_echarts.sh 下载到本地）</p>';
+    return;
+  }
+  if (!data || !data.length) {
+    el.innerHTML = '<p class="muted">暂无数据</p>';
+    return;
+  }
+  const chart = echarts.init(el);
+  new ResizeObserver(() => chart.resize()).observe(el);
+  chart.setOption({
+    title: { text: title, textStyle: { fontSize: 14 } },
+    grid: { left: 45, right: 10, top: 42, bottom: 25 },
+    xAxis: { type: "category", data: data.map((d) => d.name) },
+    yAxis: { type: "value", minInterval: 1 },
+    series: [{ type: "bar", data: data.map((d) => d.value), barMaxWidth: 40, itemStyle: { borderRadius: [5,5,0,0], color: color || "#a9162d" } }],
+  });
+}
+
+async function render() {
+  const s = await api("/stats/overview").catch(() => ({}));
+  bar(document.getElementById("chart-reason"), "错误原因 Top", s.reasons, "#d52131");
+  bar(document.getElementById("chart-emotion"), "情绪分布", s.emotions, "#e57042");
+  bar(document.getElementById("chart-trend"), "按月记录数", s.trend, "#a9162d");
+}
+
+document.getElementById("ai-btn").addEventListener("click", async () => {
+  const btn = document.getElementById("ai-btn");
+  btn.disabled = true;
+  btn.textContent = "生成中…";
+  try {
+    const r = await api("/ai/weekly-report", { method: "POST" });
+    const box = document.getElementById("ai-result");
+    const qs = (r.questions || []).map((q) => "<li>" + esc(q) + "</li>").join("");
+    box.innerHTML = "<p>" + esc(r.summary) + "</p>" + (qs ? '<ul class="list">' + qs + "</ul>" : "");
+  } catch (e) {
+    toast(e.message, false);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "生成";
+  }
+});
+
+render();
+</script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}记录 · 复盘本{% endblock %}
+{% block content %}
+<section class="card">
+  <div class="row">
+    <h1>复盘记录</h1>
+    <a class="btn small" href="/records/new">+ 记一笔</a>
+  </div>
+  <input id="search" placeholder="搜索代码 / 名称 / 理由">
+</section>
+<section class="card">
+  <ul id="list" class="list"><li class="muted">加载中…</li></ul>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+if (!isLoggedIn()) location.href = "/login";
+
+async function load(q) {
+  const path = "/records" + (q ? "?q=" + encodeURIComponent(q) : "");
+  const data = await api(path).catch(() => ({ items: [] }));
+  const ul = document.getElementById("list");
+  ul.innerHTML = "";
+  if (!data.items.length) {
+    ul.innerHTML = '<li class="muted">暂无记录</li>';
+    return;
+  }
+  data.items.forEach((r) => {
+    const li = document.createElement("li");
+    li.innerHTML =
+      '<a href="/records/' + r.id + '"><b>' + esc(r.symbol) + "</b> " + esc(r.name || "") +
+      "<br><span class='muted'>" + esc(r.decision_date) + " · " + esc(r.stage || "未分类") +
+      " · " + esc(r.reason || "未分类") + " · " + esc(r.emotion || "") + "</span></a>";
+    ul.appendChild(li);
+  });
+}
+
+let timer;
+document.getElementById("search").addEventListener("input", (e) => {
+  clearTimeout(timer);
+  timer = setTimeout(() => load(e.target.value.trim()), 300);
+});
+load("");
+</script>
+{% endblock %}

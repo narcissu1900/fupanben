@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#ae1023">
+  <title>{% block title %}复盘本{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css?v=red1">
+</head>
+{% set page = request.url.path.split('/')[1] %}
+<body class="page-{{ page or 'home' }}">
+  <header class="topbar">
+    <div class="bar-inner">
+      <a class="brand" href="/">
+        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+          <defs><linearGradient id="red" x2="1" y2="1"><stop stop-color="#f74736"/><stop offset="1" stop-color="#a00019"/></linearGradient></defs>
+          <rect width="36" height="36" rx="10" fill="url(#red)"/>
+          <path d="M8 26V16l5-3v13zm8 0V11l5-3v18zm8 0V15l5-3v14z" fill="white"/>
+        </svg>复盘本
+      </a>
+      <nav class="nav" aria-label="主导航">
+        {% for path, label in [('', '首页'), ('records', '记录'), ('market', '大盘'), ('stats', '统计'), ('financials', '财报'), ('profile', '我的')] %}
+        <a href="/{{ path }}"{% if path == page %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="/static/js/common.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

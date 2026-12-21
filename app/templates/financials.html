@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}A 股财报 · 复盘本{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>A 股财报分析</h1>
+  <p class="muted">按公告日检索巨潮资讯近一年定期报告，随后自动调用 DeepSeek 解读。</p>
+  <form class="row" id="lookup" style="margin-top:12px">
+    <input aria-label="A 股代码" name="code" placeholder="六位代码，如 600519" required maxlength="9" style="min-width:0;margin:0">
+    <button style="white-space:nowrap">搜索并分析</button>
+  </form>
+</section>
+<section class="card" id="sources" hidden>
+  <h2 id="company"></h2>
+  <p class="muted" id="period"></p>
+  <ul class="list" id="reports"></ul>
+</section>
+<section class="card" id="analysis" hidden aria-live="polite">
+  <h2>DeepSeek 解读</h2>
+  <p id="status" class="muted"></p>
+  <div id="answer" style="white-space:pre-wrap;line-height:1.8;font-size:15px;margin-top:10px;overflow-wrap:anywhere"></div>
+</section>
+<p class="muted">最多分析最近 8 份中文报告前 18 页中的财务数据节选，按「股票中长期趋势研判」skill 的仅财报模式解读（经营质量、边际变化、风险、条件情景、跟踪清单）。模型可能误读表格，请对照原文核实。仅供学习，不构成投资建议。</p>
+{% endblock %}
+{% block scripts %}
+<script src="/static/js/financials.js"></script>
+{% endblock %}

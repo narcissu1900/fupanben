@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}记一笔 · 复盘本{% endblock %}
+{% block content %}
+<section class="card">
+  <h1 id="form-title">记一笔错题</h1>
+  <form id="record-form">
+    <div class="grid2">
+      <label>代码<input name="symbol" required maxlength="10" placeholder="如 000001 或 600519.SH"></label>
+      <label>名称<input name="name" maxlength="50" placeholder="平安银行"></label>
+    </div>
+    <div class="grid2">
+      <label>模式
+        <select name="mode">
+          <option value="sim">模拟决策</option>
+          <option value="small">小资金</option>
+          <option value="watch">观察</option>
+        </select>
+      </label>
+      <label>决策日期<input name="decision_date" type="date" required></label>
+    </div>
+    <div class="grid2">
+      <label>错误环节
+        <select name="stage">
+          <option value="">未分类</option>
+          <option>选股</option><option>买点</option><option>仓位</option>
+          <option>持有</option><option>卖点</option>
+        </select>
+      </label>
+      <label>错误原因
+        <select name="reason">
+          <option value="">未分类</option>
+          <option>追高</option><option>听消息</option><option>情绪化</option>
+          <option>不止损</option><option>频繁交易</option><option>计划外</option><option>其他</option>
+        </select>
+      </label>
+    </div>
+    <label>情绪
+      <select name="emotion">
+        <option value="">未分类</option>
+        <option>冷静</option><option>兴奋</option><option>恐惧</option>
+        <option>焦虑</option><option>不甘</option><option>其他</option>
+      </select>
+    </label>
+    <label>当时的理由 / 逻辑<textarea name="thesis" rows="3" maxlength="1000"></textarea></label>
+    <label>实际操作<textarea name="action" rows="3" maxlength="1000"></textarea></label>
+    <label>下次改进<textarea name="lesson" rows="3" maxlength="1000"></textarea></label>
+    <button type="submit">保存</button>
+  </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+const RECORD_ID = {{ record_id or 'null' }};
+if (!isLoggedIn()) location.href = "/login";
+
+const form = document.getElementById("record-form");
+if (RECORD_ID) {
+  document.getElementById("form-title").textContent = "编辑错题";
+  api("/records/" + RECORD_ID)
+    .then((r) => {
+      form.symbol.value = r.symbol;
+      form.name.value = r.name || "";
+      form.mode.value = r.mode || "sim";
+      form.decision_date.value = r.decision_date || "";
+      form.stage.value = r.stage || "";
+      form.reason.value = r.reason || "";
+      form.emotion.value = r.emotion || "";
+      form.thesis.value = r.thesis || "";
+      form.action.value = r.action || "";
+      form.lesson.value = r.lesson || "";
+    })
+    .catch((e) => toast(e.message, false));
+} else {
+  const d = new Date();
+  form.decision_date.value =
+    d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0");
+}
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    symbol: form.symbol.value.trim().toUpperCase(),
+    name: form.name.value.trim(),
+    mode: form.mode.value,
+    decision_date: form.decision_date.value,
+    stage: form.stage.value,
+    reason: form.reason.value,
+    emotion: form.emotion.value,
+    thesis: form.thesis.value.trim(),
+    action: form.action.value.trim(),
+    lesson: form.lesson.value.trim(),
+  };
+  const btn = form.querySelector("button");
+  btn.disabled = true;
+  try {
+    if (RECORD_ID) {
+      await api("/records/" + RECORD_ID, { method: "PUT", body: JSON.stringify(payload) });
+    } else {
+      await api("/records", { method: "POST", body: JSON.stringify(payload) });
+    }
+    location.href = "/records";
+  } catch (err) {
+    toast(err.message, false);
+    btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}

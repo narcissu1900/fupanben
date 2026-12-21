@@ -1,0 +1,17 @@
+<svg width="1200" height="300" viewBox="0 0 1200 300" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="silk" x2="0.7" y2="1">
+   <stop stop-color="#ffba72" stop-opacity=".42"/><stop offset="1" stop-color="#ff6045" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="thread">
+   <stop stop-color="#ffdd98" stop-opacity="0"/><stop offset=".7" stop-color="#ffe2aa"/><stop offset="1" stop-color="#ffe2aa" stop-opacity=".1"/>
+  </linearGradient>
+  <path id="wave" d="M0 236 C510 130 675 405 1200 35"/>
+ </defs>
+ <path fill="url(#silk)" d="M0 215C376 38 785 355 1200 0V300H0Z"/>
+ <path fill="#78001a" opacity=".2" d="M0 128C500 348 762 12 1200 208V300H0Z"/>
+ <g fill="none" stroke="url(#thread)">
+  <use href="#wave"/><use href="#wave" y="6" opacity=".6"/><use href="#wave" y="13" opacity=".4"/><use href="#wave" y="21" opacity=".3"/><use href="#wave" y="30" opacity=".2"/>
+  <path d="M0 272C615 299 804 5 1200 134" opacity=".55"/>
+ </g>
+</svg>

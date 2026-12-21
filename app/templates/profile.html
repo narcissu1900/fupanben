@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}我的 · 复盘本{% endblock %}
+{% block content %}
+<section class="card">
+  <h1 id="who">我的学习档案</h1>
+  <form id="me-form">
+    <label>模式
+      <select name="mode">
+        <option value="sim">模拟决策</option>
+        <option value="small">小资金</option>
+        <option value="watch">观察</option>
+      </select>
+    </label>
+    <label>学习目标<textarea name="learning_goal" rows="3" maxlength="200" placeholder="例：学会先写止损位再下单"></textarea></label>
+    <button type="submit">保存</button>
+  </form>
+  <p class="muted">本项目只做个人学习记录，不构成投资建议。</p>
+  <button class="btn danger" id="logout">退出登录</button>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+if (!isLoggedIn()) location.href = "/login";
+
+api("/auth/me")
+  .then((me) => {
+    document.getElementById("who").textContent = me.username + " 的学习档案";
+    const f = document.getElementById("me-form");
+    f.mode.value = me.mode || "sim";
+    f.learning_goal.value = me.learning_goal || "";
+  })
+  .catch((e) => toast(e.message, false));
+
+document.getElementById("me-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    await api("/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify({ mode: f.mode.value, learning_goal: f.learning_goal.value }),
+    });
+    toast("已保存");
+  } catch (err) {
+    toast(err.message, false);
+  }
+});
+
+document.getElementById("logout").addEventListener("click", () => {
+  clearAuth();
+  location.href = "/login";
+});
+</script>
+{% endblock %}

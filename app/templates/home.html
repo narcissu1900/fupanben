@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}首页 · 复盘本{% endblock %}
+{% block content %}
+<section class="card hero">
+  <div class="welcome">
+  <h1 id="greeting">复盘本</h1>
+  <p class="muted">A 股学习错题本 · 回顾每一次投资决策</p>
+  </div>
+  <div class="stat-grid" id="quick-stats">
+    <div class="stat"><b>-</b><span>全部记录</span></div>
+    <div class="stat"><b>-</b><span>近 30 天</span></div>
+    <div class="stat"><b>-</b><span>检查项</span></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="row">
+    <h2>最近记录</h2>
+    <a class="btn small" href="/records/new">+ 记一笔</a>
+  </div>
+  <ul id="recent-list" class="list"><li class="muted">加载中…</li></ul>
+</section>
+
+<section class="card">
+  <h2>我的检查清单</h2>
+  <form id="checklist-form">
+    <input id="checklist-input" placeholder="例：下单前先写下止损位" maxlength="200" required>
+    <button type="submit">添加</button>
+  </form>
+  <ul id="checklist-list" class="list"></ul>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+if (!isLoggedIn()) location.href = "/login";
+
+(async () => {
+  const me = await api("/auth/me").catch(() => null);
+  if (me) document.getElementById("greeting").textContent = "你好，" + me.username;
+
+  const s = await api("/stats/overview").catch(() => ({}));
+  const stats = document.querySelectorAll("#quick-stats .stat b");
+  stats[0].textContent = s.total ?? 0;
+  stats[1].textContent = s.month ?? 0;
+  stats[2].textContent = s.checklist ?? 0;
+
+  const rec = await api("/records").catch(() => ({ items: [] }));
+  const ul = document.getElementById("recent-list");
+  ul.innerHTML = "";
+  if (!rec.items.length) {
+    ul.innerHTML = '<li class="muted">还没有记录，先记一笔。</li>';
+  }
+  rec.items.slice(0, 5).forEach((r) => {
+    const li = document.createElement("li");
+    li.innerHTML =
+      '<a href="/records/' + r.id + '"><span><b>' + esc(r.name || r.symbol) + '</b> ' +
+      (r.name ? '<small>' + esc(r.symbol) + '</small>' : '') +
+      '<small class="date">' + esc(r.decision_date) + (r.stage && r.reason ? " · " + esc(r.stage) : "") + '</small></span>' +
+      '<span class="tag">' + esc(r.reason || r.stage || "未分类") + '</span></a>';
+    ul.appendChild(li);
+  });
+
+  const cl = await api("/checklist").catch(() => ({ items: [] }));
+  const clist = document.getElementById("checklist-list");
+  clist.innerHTML = "";
+  if (!cl.items.length) clist.innerHTML = '<li class="muted">暂无检查项</li>';
+  cl.items.forEach((c) => {
+    const li = document.createElement("li");
+    li.innerHTML =
+      "<span>" + esc(c.text) + '</span><button class="link" data-id="' + c.id + '">删除</button>';
+    clist.appendChild(li);
+  });
+  clist.addEventListener("click", async (e) => {
+    if (e.target.dataset.id) {
+      await api("/checklist/" + e.target.dataset.id, { method: "DELETE" }).catch(() => {});
+      location.reload();
+    }
+  });
+})();
+
+document.getElementById("checklist-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = e.target.querySelector("button");
+  if (btn.disabled) return;
+  btn.disabled = true;
+  const input = document.getElementById("checklist-input");
+  try {
+    await api("/checklist", { method: "POST", body: JSON.stringify({ text: input.value }) });
+    input.value = "";
+    location.reload();
+  } catch (err) {
+    toast(err.message, false);
+    btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}
